@@ -39,6 +39,15 @@ const fallback=()=>{hideLoad();document.body.classList.add('nogl');const u=()=>{
 const railNow=()=>{const p=progress();updRail(p.f<.5?p.i:p.i+1)};addEventListener('scroll',railNow,{passive:true});railNow();
 
 /* ---------- 3D ---------- */
+const MOB=Math.min(innerWidth,innerHeight)<700||matchMedia('(pointer:coarse)').matches;
+/* The board textures are pre-rendered images of what paint()/glowMap() draw (the layout is seeded, so it never changes).
+   Rasterising five huge canvases took seconds; images download in parallel with three.js and decode off the main thread.
+   Files are stored upside down because ImageBitmap textures cannot be flipped on upload.
+   If the board layout changes, BOARD_LAYOUT no longer matches, the site paints the canvases again, and the images need re-baking. */
+const BOARD_LAYOUT=514083818,BOARD_AFTER=1852508634;
+const BOARD=(()=>{if(!window.createImageBitmap)return Promise.resolve(null);const pre=MOB?'lo-':'hi-';
+  return Promise.all(['col','bmp','met','rgh','glow'].map(k=>fetch(new URL('../board/'+pre+k+'.webp',import.meta.url)).then(r=>{if(!r.ok)throw 0;return r.blob()})
+    .then(b=>createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none'})).then(b=>[k,b]))).then(Object.fromEntries).catch(()=>null)})();
 let THREE,RoundedBoxGeometry,RoomEnvironment,EffectComposer,RenderPass,UnrealBloomPass,OutputPass,BokehPass;
 try{
   setLoad(4,'Power-on reset · voltage rails stable');
@@ -50,7 +59,6 @@ try{
     L('three/addons/postprocessing/UnrealBloomPass.js'),L('three/addons/postprocessing/OutputPass.js'),L('three/addons/postprocessing/BokehPass.js')]);
 }catch(e){THREE=null}
 let R=null;
-const MOB=Math.min(innerWidth,innerHeight)<700||matchMedia('(pointer:coarse)').matches;
 if(THREE){try{R=new THREE.WebGLRenderer({canvas:$('gl'),antialias:!MOB,powerPreference:'high-performance'})}catch(e){R=null}}
 if(!R)fallback();else{
 setLoad(40,'Verifying bootloader signature · ECDSA P-256');await Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,1500))]);
@@ -162,8 +170,12 @@ function glowMap(){const c=cnv(BW,BH),g=c.getContext('2d');g.fillStyle='#000';g.
       d+=L}});
   const t=new THREE.CanvasTexture(c);t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;return t}
 setLoad(44,'Anti-rollback check · version 3.1 ≥ fused minimum');await tick();
-const MAPS={};for(const [k,m,p] of [['col','col',52],['bmp','bmp',58],['met','met',62],['rgh','rgh',66]]){MAPS[k]=paint(m);setLoad(p);await tick()}
-setLoad(68,'Locking JTAG / SWD debug ports');await tick();const GLOW=glowMap();setLoad(74,'Starting trusted execution environment');await tick();
+const MAPS={};let GLOW;const baked=seed===BOARD_LAYOUT?await BOARD:null;
+if(baked){const bt=b=>{const t=new THREE.Texture(b);t.flipY=false;t.anisotropy=ANISO;t.needsUpdate=true;return t};
+  for(const k of['col','bmp','met','rgh'])MAPS[k]=bt(baked[k]);MAPS.col.colorSpace=THREE.SRGBColorSpace;
+  GLOW=bt(baked.glow);GLOW.anisotropy=1;GLOW.generateMipmaps=false;GLOW.minFilter=THREE.LinearFilter;seed=BOARD_AFTER;setLoad(74)}
+else{for(const [k,m,p] of [['col','col',52],['bmp','bmp',58],['met','met',62],['rgh','rgh',66]]){MAPS[k]=paint(m);setLoad(p);await tick()}
+  setLoad(68,'Locking JTAG / SWD debug ports');await tick();GLOW=glowMap();setLoad(74,'Starting trusted execution environment');await tick()}
 const U={uAcc:{value:(()=>{const c=new THREE.Color(ACC),m=Math.max(c.r,c.g,c.b);return new THREE.Vector3(c.r,c.g,c.b).multiplyScalar(1.25/m)})()},glowMap:{value:GLOW},uTime:{value:0},uPower:{value:.2},uFlow:{value:0},uRed:{value:0}};
 const board=new THREE.Group();S.add(board);
 /* semi-transparent board: the substrate fades, the glowing traces stay bright */
