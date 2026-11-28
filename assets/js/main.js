@@ -411,9 +411,13 @@ else{comp=new EffectComposer(R);comp.addPass(new RenderPass(S,cam));
 
 /* camera rig */
 const camP=new THREE.Vector3(...scenes[0].cam),camL=new THREE.Vector3(...scenes[0].cam.slice(3)),tP=new THREE.Vector3(),tL=new THREE.Vector3(),tmp=new THREE.Vector3(),UP=new THREE.Vector3(0,1,0);
-let W=0,H=0,narrow=false;
+let W=0,H=0,narrow=false,offT=NaN,offP=0;
+/* where the board sits on screen. Phones: pushed up above the bottom card. Desktop: right of the hero text, then
+   centred and raised once the steps start, because the step cards run as a wide band along the bottom */
+function viewOff(p){offP=p;const t=narrow?0:Math.round(Math.min(1,Math.max(0,p))*50)/50;if(t===offT)return;offT=t;
+ if(narrow)cam.setViewOffset(W,H,0,H*.2,W,H);else cam.setViewOffset(W,H,-W*.14*(1-t),H*.13*t,W,H);cam.updateProjectionMatrix()}
 function resize(){W=innerWidth;H=innerHeight;R.setSize(W,H,false);comp.setSize(W,H);if(bloom)bloom.resolution.set(W*.75,H*.75);cam.aspect=W/H;narrow=W<760;cam.fov=narrow?50:34;
- if(narrow)cam.setViewOffset(W,H,0,H*.2,W,H);else cam.setViewOffset(W,H,-W*.14,0,W,H);cam.updateProjectionMatrix();measure();if(typeof sizeLabels==='function'&&labelEls.length)sizeLabels()}
+ offT=NaN;viewOff(offP);measure();if(typeof sizeLabels==='function'&&labelEls.length)sizeLabels()}
 resize();sizeLabels();
 /* mobile URL-bar show/hide fires resize on every scroll: debounce, and skip height-only changes so render targets are not reallocated mid-scroll */
 let rzT=0,rzW=innerWidth,rzH=innerHeight;addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{if(small&&innerWidth===rzW&&Math.abs(innerHeight-rzH)<160){measure();return}rzW=innerWidth;rzH=innerHeight;resize()},150)});
@@ -423,6 +427,7 @@ let last=performance.now(),time=0,active=-1,since=0,impact=0,snap=true;
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;time+=dt;since+=dt;
   const p=progress(),i=p.i,f=p.f,j=Math.min(N,i+1),e=i>=N?0:ease(f),P=i+e;
+  viewOff(P);
   const A=scenes[i].cam,B=scenes[j].cam;
   tP.set(lerp(A[0],B[0],e),lerp(A[1],B[1],e),lerp(A[2],B[2],e));tL.set(lerp(A[3],B[3],e),lerp(A[4],B[4],e),lerp(A[5],B[5],e));
   if(!reduce){const ang=(i===0?Math.sin(time*.12)*.18*(1-e)+(1-e)*-.0:0)+Math.sin(time*.3)*.006;tmp.copy(tP).sub(tL).applyAxisAngle(UP,ang);if(i===0)tmp.multiplyScalar(1-.06*Math.min(1,time/8));tP.copy(tL).add(tmp);tP.y+=Math.sin(time*.45)*.01}
