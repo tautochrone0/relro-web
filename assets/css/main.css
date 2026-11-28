@@ -8,21 +8,14 @@
 html{scroll-padding-top:72px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
 a{color:var(--cu)}
-#loader{position:fixed;inset:0;z-index:50;background:radial-gradient(ellipse at 50% 45%,color-mix(in srgb,var(--cu) 10%,var(--bg)),var(--bg) 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .7s,visibility .7s}
-#loader.done{opacity:0;visibility:hidden}
-.ld-logo{width:84px;height:84px;animation:ldp 1.6s ease-in-out infinite}
-@keyframes ldp{50%{transform:translateY(-4px)}}
-.ld-wm{text-align:center;line-height:1}.ld-wm b{font-size:30px;letter-spacing:.01em}.ld-wm small{display:block;font-size:12px;letter-spacing:.5em;color:var(--mute);margin-top:8px;padding-left:.5em}
-.ld-bar{width:min(260px,60vw);height:3px;background:rgba(255,255,255,.1);border-radius:3px;overflow:hidden;margin-top:10px}
-.ld-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,color-mix(in srgb,var(--cu) 55%,var(--bg)),var(--cu));box-shadow:0 0 12px var(--cu);transition:width .35s ease-out}
-.ld-row{width:min(320px,70vw);display:flex;justify-content:space-between;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
-@media(prefers-reduced-motion:reduce){.ld-logo{animation:none}}
-.ld-log{width:min(520px,86vw);min-height:9.6em;font:13px/1.6 "IBM Plex Mono",ui-monospace,monospace;color:var(--mute);display:flex;flex-direction:column;justify-content:flex-end;margin-top:6px}
-.ld-log div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:ldin .25s ease-out}
-.ld-log b{font-weight:500;color:var(--cu)}.ld-log .cur b{color:#e6b24a}.ld-log .cur{color:var(--ink)}
-.ld-log .cur b::after{content:"";}
-@keyframes ldin{from{opacity:0;transform:translateY(4px)}}
-.ld-row{font-family:"IBM Plex Mono",ui-monospace,monospace;letter-spacing:.04em}
+/* the page is usable at once; a thin top bar tracks the 3D scene while it builds, then the scene fades in behind the content */
+#loader{position:fixed;top:0;left:0;right:0;height:3px;z-index:60;pointer-events:none;background:color-mix(in srgb,var(--cu) 12%,transparent);transition:opacity .6s}
+#loader.done{opacity:0;visibility:hidden;transition:opacity .6s,visibility 0s .6s}
+#loader i{display:block;height:100%;width:0;background:var(--cu);box-shadow:0 0 10px var(--cu);transition:width .35s ease-out}
+body.story::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse at 65% 35%,color-mix(in srgb,var(--cu) 14%,var(--bg)),var(--bg) 70%)}
+body.story #gl,body.story #labels{opacity:0;transition:opacity 1.5s ease-out}
+body.gl-on #gl,body.gl-on #labels{opacity:1}
+@media(prefers-reduced-motion:reduce){body.story #gl,body.story #labels{transition:none}}
 *,*::before,*::after{border-radius:0!important}
 #gl{position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block}
 #vig{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at 60% 50%,transparent 55%,rgba(0,0,0,.6))}

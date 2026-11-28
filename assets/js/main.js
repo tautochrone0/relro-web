@@ -29,12 +29,14 @@ function progress(){const y=scrollY;let i=0;while(i<tops.length-1&&y>=tops[i+1])
 const hdr=document.querySelector('header');
 let _rk='';
 const ld=$('loader');
-const setLoad=p=>{$('ldbar').style.width=p+'%';ld.querySelector('.ld-bar').setAttribute('aria-valuenow',Math.round(p))};
-const hideLoad=()=>{setLoad(100);setTimeout(()=>ld.classList.add('done'),450)};
+const setLoad=p=>{$('ldbar').style.width=p+'%';ld.setAttribute('aria-valuenow',Math.round(p))};
+const hideLoad=()=>{setLoad(100);document.body.classList.add('gl-on');setTimeout(()=>ld.classList.add('done'),400)};
 addEventListener('error',()=>setTimeout(hideLoad,800));setTimeout(()=>{if(!ld.classList.contains('done'))hideLoad()},30000);
 const tick=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));
 function updRail(a){const sol=scrollY>tops[tops.length-1]+innerHeight*.5,off=a===0||scrollY>tops[tops.length-1]+innerHeight*.6,k=a+'|'+sol+'|'+off;if(k===_rk)return;_rk=k;hdr.classList.toggle('solid',scrollY>tops[tops.length-1]+innerHeight*.5);railBtns.forEach((b,k)=>{b.classList.toggle('cur',k+1===a);b.classList.toggle('done',k+1<a)});$('rail').classList.toggle('off',a===0||scrollY>tops[tops.length-1]+innerHeight*.6)}
 const fallback=()=>{hideLoad();document.body.classList.add('nogl');const u=()=>{const p=progress();updRail(p.f<.5?p.i:p.i+1)};addEventListener('scroll',u,{passive:true});addEventListener('resize',measure);u()};
+/* the content is live while the 3D scene builds, so keep the rail and header in step with scrolling until the render loop takes over */
+const railNow=()=>{const p=progress();updRail(p.f<.5?p.i:p.i+1)};addEventListener('scroll',railNow,{passive:true});railNow();
 
 /* ---------- 3D ---------- */
 let THREE,RoundedBoxGeometry,RoomEnvironment,EffectComposer,RenderPass,UnrealBloomPass,OutputPass,BokehPass;
@@ -417,7 +419,7 @@ resize();sizeLabels();
 let rzT=0,rzW=innerWidth,rzH=innerHeight;addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{if(small&&innerWidth===rzW&&Math.abs(innerHeight-rzH)<160){measure();return}rzW=innerWidth;rzH=innerHeight;resize()},150)});
 const ease=f=>{const x=Math.min(1,Math.max(0,(f-.2)/.65));return x*x*(3-2*x)};
 const tmpC=new THREE.Color(),lerp=(a,b,t)=>a+(b-a)*t,clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
-let last=performance.now(),time=0,active=-1,since=0,impact=0;
+let last=performance.now(),time=0,active=-1,since=0,impact=0,snap=true;
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;time+=dt;since+=dt;
   const p=progress(),i=p.i,f=p.f,j=Math.min(N,i+1),e=i>=N?0:ease(f),P=i+e;
@@ -426,7 +428,8 @@ function frame(now){
   if(!reduce){const ang=(i===0?Math.sin(time*.12)*.18*(1-e)+(1-e)*-.0:0)+Math.sin(time*.3)*.006;tmp.copy(tP).sub(tL).applyAxisAngle(UP,ang);if(i===0)tmp.multiplyScalar(1-.06*Math.min(1,time/8));tP.copy(tL).add(tmp);tP.y+=Math.sin(time*.45)*.01}
   if(i>=N&&f>0){tP.y+=f*4;tP.z+=f*2}
   if(narrow){tmp.copy(tP).sub(tL).multiplyScalar(1.25);tP.copy(tL).add(tmp)}
-  const k=reduce?1:1-Math.exp(-dt*3.2);camP.lerp(tP,k);camL.lerp(tL,k);cam.position.copy(camP);cam.lookAt(camL);
+  /* first frame: start the camera on whatever step the reader has scrolled to, instead of flying in from the hero */
+  const k=reduce||snap?1:1-Math.exp(-dt*3.2);snap=false;camP.lerp(tP,k);camL.lerp(tL,k);cam.position.copy(camP);cam.lookAt(camL);
   if(bokeh)bokeh.uniforms.focus.value=cam.position.distanceTo(camL);
   const a=f<.5?i:Math.min(N,i+1);if(a!==active){active=a;since=0}updRail(a);
   const sc=scenes[a],sm=1-Math.exp(-dt*4),pulse=.5+.5*Math.sin(time*4),reds=sc.red||[];
@@ -512,5 +515,5 @@ setLoad(90,'Applying AppArmor profiles · sandboxing services');await tick();
  try{if(R.compileAsync)await R.compileAsync(S,cam);else R.compile(S,cam);R.compile(LS,cam)}catch(e){}
  R.shadowMap.needsUpdate=true;comp.render();hidden.forEach(o=>o.visible=false)}
 setLoad(97,'Arming policy gate for on-device agents');await tick();
-last=performance.now();requestAnimationFrame(frame);hideLoad();
+removeEventListener('scroll',railNow);last=performance.now();requestAnimationFrame(frame);hideLoad();
 }
